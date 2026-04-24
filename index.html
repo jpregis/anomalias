@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registo de Anomalias — Salas de Informática</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #171b26; --surface2: #1e2333;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.15);
+    --text: #e8eaf0; --muted: #7a8099;
+    --accent: #4a9eff; --accent2: #2563eb;
+    --success: #22c55e; --error: #ef4444; --warning: #f59e0b;
+    --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+  }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  header { border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; background: var(--surface); }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: var(--accent2); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 18px; height: 18px; }
+  .logo h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+  .logo span { font-size: 11px; color: var(--muted); font-family: var(--mono); display: block; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .header-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  .admin-btn { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted); font-size: 12px; font-family: var(--mono); cursor: pointer; transition: all 0.15s; }
+  .admin-btn:hover { color: var(--text); border-color: var(--accent); }
+  .admin-btn.active { background: rgba(74,158,255,0.12); border-color: var(--accent); color: var(--accent); }
+  .admin-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .admin-btn.active .dot { background: var(--success); box-shadow: 0 0 5px rgba(34,197,94,0.6); }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 2.5rem 1.5rem; flex: 1; width: 100%; }
+  .page-header { margin-bottom: 2.5rem; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(74,158,255,0.12); border: 1px solid rgba(74,158,255,0.25); color: var(--accent); font-family: var(--mono); font-size: 11px; padding: 3px 10px; border-radius: 20px; margin-bottom: 1rem; }
+  .badge::before { content: ''; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+  .page-header h2 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+  .page-header p { color: var(--muted); font-size: 14px; }
+
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+  .tab { padding: 0.7rem 1.2rem; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; background: none; border-top: none; border-left: none; border-right: none; font-family: var(--sans); }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+  .section-title { font-size: 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  label { font-size: 12px; font-weight: 500; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
+  label .req { color: var(--error); margin-left: 3px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  input[type="date"], input[type="time"], input[type="text"],
+  input[type="email"], input[type="number"], input[type="password"],
+  select, textarea {
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px;
+    padding: 10px 14px; color: var(--text); font-family: var(--sans); font-size: 14px;
+    transition: border-color 0.15s, box-shadow 0.15s; width: 100%;
+    appearance: none; -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(74,158,255,0.15); }
+  input.invalid { border-color: var(--error) !important; box-shadow: 0 0 0 3px rgba(239,68,68,0.15) !important; }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.7; }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+  select option { background: var(--surface2); color: var(--text); }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+
+  .field-hint { font-size: 11px; font-family: var(--mono); color: var(--muted); margin-top: 2px; }
+  .field-error { font-size: 11px; font-family: var(--mono); color: var(--error); margin-top: 2px; display: none; }
+  .field-error.show { display: block; }
+
+  .room-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .room-option { position: relative; }
+  .room-option input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .room-option label { display: flex; align-items: center; justify-content: center; padding: 12px 8px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; cursor: pointer; font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--text); text-transform: none; letter-spacing: 0; transition: all 0.15s; }
+  .room-option input:checked + label { background: rgba(74,158,255,0.12); border-color: var(--accent); color: var(--accent); }
+  .room-option label:hover { background: rgba(255,255,255,0.05); }
+
+  .priority-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .priority-option { position: relative; }
+  .priority-option input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .priority-option label { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; cursor: pointer; text-transform: none; letter-spacing: 0; transition: all 0.15s; }
+  .priority-option label .p-name { font-size: 13px; font-weight: 500; font-family: var(--sans); }
+  .priority-option label .p-desc { font-size: 11px; color: var(--muted); text-align: center; }
+  .priority-option.low input:checked + label { background: rgba(34,197,94,0.1); border-color: var(--success); }
+  .priority-option.low input:checked + label .p-name { color: var(--success); }
+  .priority-option.med input:checked + label { background: rgba(245,158,11,0.1); border-color: var(--warning); }
+  .priority-option.med input:checked + label .p-name { color: var(--warning); }
+  .priority-option.high input:checked + label { background: rgba(239,68,68,0.1); border-color: var(--error); }
+  .priority-option.high input:checked + label .p-name { color: var(--error); }
+
+  .btn-submit { width: 100%; padding: 13px; background: var(--accent2); color: white; border: none; border-radius: 8px; font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; margin-top: 1.5rem; letter-spacing: 0.01em; }
+  .btn-submit:hover { background: #1d4ed8; transform: translateY(-1px); }
+  .btn-submit:active { transform: translateY(0); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+  .stat-card .stat-label { font-size: 11px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .stat-card .stat-val { font-size: 22px; font-weight: 600; font-family: var(--mono); }
+
+  .log-filters { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted); font-size: 12px; font-family: var(--mono); cursor: pointer; transition: all 0.15s; }
+  .filter-btn:hover, .filter-btn.active { background: var(--surface2); color: var(--text); }
+
+  .log-empty { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 14px; }
+  .log-empty .empty-icon { font-size: 32px; margin-bottom: 0.5rem; opacity: 0.4; }
+
+  .log-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 10px; display: grid; grid-template-columns: 8px 1fr auto; gap: 14px; align-items: start; transition: border-color 0.15s; }
+  .log-item:hover { border-color: var(--border2); }
+  .log-priority { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
+  .log-priority.alta { background: var(--error); box-shadow: 0 0 6px rgba(239,68,68,0.5); }
+  .log-priority.media { background: var(--warning); box-shadow: 0 0 6px rgba(245,158,11,0.5); }
+  .log-priority.baixa { background: var(--success); box-shadow: 0 0 6px rgba(34,197,94,0.5); }
+  .log-title { font-size: 14px; font-weight: 500; margin-bottom: 5px; line-height: 1.4; }
+  .log-meta { display: flex; gap: 6px; font-size: 11px; font-family: var(--mono); color: var(--muted); flex-wrap: wrap; margin-bottom: 7px; }
+  .log-meta .tag { background: var(--surface2); padding: 2px 7px; border-radius: 4px; }
+  .log-meta .tag.email-tag { color: var(--accent); background: rgba(74,158,255,0.08); border: 1px solid rgba(74,158,255,0.15); }
+  .log-time { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; line-height: 1.7; }
+
+  .status-badge { display: inline-flex; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-family: var(--mono); }
+  .status-badge.pendente { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .status-badge.resolvido { background: rgba(34,197,94,0.15); color: var(--success); }
+
+  .status-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-family: var(--mono); cursor: pointer; border: none; transition: all 0.15s; }
+  .status-btn.pendente { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .status-btn.pendente:hover { background: rgba(245,158,11,0.28); }
+  .status-btn.resolvido { background: rgba(34,197,94,0.15); color: var(--success); }
+  .status-btn.resolvido:hover { background: rgba(34,197,94,0.28); }
+  .status-btn .arrow { opacity: 0.5; font-size: 10px; }
+
+  .admin-notice { display: flex; align-items: center; gap: 8px; background: rgba(74,158,255,0.07); border: 1px solid rgba(74,158,255,0.2); border-radius: 8px; padding: 8px 14px; margin-bottom: 1.2rem; font-size: 12px; color: var(--accent); font-family: var(--mono); }
+  .admin-notice span { flex: 1; }
+  .logout-btn { background: none; border: none; color: var(--muted); font-family: var(--mono); font-size: 11px; cursor: pointer; padding: 2px 8px; border-radius: 4px; transition: color 0.15s; }
+  .logout-btn:hover { color: var(--error); }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s; backdrop-filter: blur(2px); }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 2rem; width: 100%; max-width: 380px; margin: 1rem; }
+  .modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 0.3rem; }
+  .modal .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 1.2rem; }
+  .btn-cancel { flex: 1; padding: 10px; background: transparent; border: 1px solid var(--border2); border-radius: 8px; color: var(--muted); font-family: var(--sans); font-size: 14px; cursor: pointer; transition: all 0.15s; }
+  .btn-cancel:hover { color: var(--text); border-color: var(--border2); }
+  .btn-login { flex: 2; padding: 10px; background: var(--accent2); border: none; border-radius: 8px; color: white; font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+  .btn-login:hover { background: #1d4ed8; }
+  .modal-error { font-size: 12px; color: var(--error); font-family: var(--mono); margin-top: 8px; min-height: 16px; }
+
+  .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--surface); border: 1px solid var(--success); border-radius: 10px; padding: 1rem 1.2rem; display: flex; align-items: center; gap: 10px; font-size: 14px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 100; max-width: 320px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { color: var(--success); font-size: 18px; }
+  .toast-text strong { display: block; font-size: 14px; }
+  .toast-text span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .container { padding: 1.5rem 1rem; }
+    header { padding: 0.8rem 1rem; }
+    .header-meta { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2" stroke-linecap="round"/>
+        <path d="M8 21h8M12 17v4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Salas de Informática</h1>
+      <span>Sistema de registo de anomalias</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-meta" id="clock">—</div>
+    <button class="admin-btn" id="admin-toggle-btn" onclick="handleAdminBtn()">
+      <span class="dot"></span>
+      <span id="admin-btn-label">Administrador</span>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="page-header">
+    <div class="badge">Sistema ativo</div>
+    <h2>Registo de Anomalias</h2>
+    <p>Registe aqui qualquer problema detetado nos postos de trabalho ou equipamento das salas.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('form')">Novo registo</button>
+    <button class="tab" onclick="switchTab('log')">Histórico <span id="log-count-badge"></span></button>
+  </div>
+
+  <!-- FORM -->
+  <div id="panel-form" class="panel active">
+
+    <div class="section-card">
+      <div class="section-title">Identificação</div>
+      <div class="form-group">
+        <label>Email institucional <span class="req">*</span></label>
+        <input type="email" id="f-email" placeholder="utilizador@ebsgzarco.pt" oninput="validateEmail(false)">
+        <div class="field-hint">Apenas emails @ebsgzarco.pt são aceites.</div>
+        <div class="field-error" id="email-error">O email deve pertencer ao domínio @ebsgzarco.pt.</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Quando</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Data <span class="req">*</span></label>
+          <input type="date" id="f-data">
+        </div>
+        <div class="form-group">
+          <label>Hora <span class="req">*</span></label>
+          <input type="time" id="f-hora">
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Localização</div>
+      <div class="form-group" style="margin-bottom:1rem">
+        <label>Sala <span class="req">*</span></label>
+        <div class="room-grid">
+          <div class="room-option"><input type="radio" name="sala" id="r-c6" value="C6"><label for="r-c6">C6</label></div>
+          <div class="room-option"><input type="radio" name="sala" id="r-c6a" value="C6-A"><label for="r-c6a">C6-A</label></div>
+          <div class="room-option"><input type="radio" name="sala" id="r-c7" value="C7"><label for="r-c7">C7</label></div>
+          <div class="room-option"><input type="radio" name="sala" id="r-c9" value="C9"><label for="r-c9">C9</label></div>
+          <div class="room-option"><input type="radio" name="sala" id="r-c10" value="C10"><label for="r-c10">C10</label></div>
+          <div class="room-option"><input type="radio" name="sala" id="r-a14" value="A14"><label for="r-a14">A14</label></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Número do posto <span class="req">*</span></label>
+        <input type="number" id="f-posto" placeholder="Ex: 12" min="1">
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Anomalia</div>
+      <div class="form-group" style="margin-bottom:1rem">
+        <label>Prioridade</label>
+        <div class="priority-grid">
+          <div class="priority-option low">
+            <input type="radio" name="prioridade" id="p-baixa" value="Baixa" checked>
+            <label for="p-baixa"><span class="p-name">Baixa</span><span class="p-desc">Sem urgência</span></label>
+          </div>
+          <div class="priority-option med">
+            <input type="radio" name="prioridade" id="p-media" value="Média">
+            <label for="p-media"><span class="p-name">Média</span><span class="p-desc">Afeta uso normal</span></label>
+          </div>
+          <div class="priority-option high">
+            <input type="radio" name="prioridade" id="p-alta" value="Alta">
+            <label for="p-alta"><span class="p-name">Alta</span><span class="p-desc">Posto inutilizável</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:1rem">
+        <label>Tipo de problema</label>
+        <select id="f-tipo">
+          <option value="">Selecione uma categoria...</option>
+          <option>Hardware — monitor</option>
+          <option>Hardware — teclado / rato</option>
+          <option>Hardware — torre / CPU</option>
+          <option>Hardware — periféricos</option>
+          <option>Software — sistema operativo</option>
+          <option>Software — aplicação específica</option>
+          <option>Rede / Internet</option>
+          <option>Elétrico / alimentação</option>
+          <option>Mobiliário / espaço</option>
+          <option>Outro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descrição da anomalia <span class="req">*</span></label>
+        <textarea id="f-descricao" placeholder="Descreva o problema em detalhe: o que acontece, quando ocorre, mensagens de erro, etc."></textarea>
+      </div>
+    </div>
+
+    <button class="btn-submit" onclick="submitForm()">Registar anomalia →</button>
+  </div>
+
+  <!-- LOG -->
+  <div id="panel-log" class="panel">
+    <div id="admin-notice" style="display:none" class="admin-notice">
+      <span>Sessão de administrador ativa — clique no estado de qualquer registo para o alterar.</span>
+      <button class="logout-btn" onclick="logoutAdmin()">Terminar sessão</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Total</div><div class="stat-val" id="stat-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">Pendentes</div><div class="stat-val" id="stat-pendente" style="color:var(--warning)">0</div></div>
+      <div class="stat-card"><div class="stat-label">Alta prioridade</div><div class="stat-val" id="stat-alta" style="color:var(--error)">0</div></div>
+      <div class="stat-card"><div class="stat-label">Resolvidos</div><div class="stat-val" id="stat-resolvido" style="color:var(--success)">0</div></div>
+    </div>
+
+    <div class="log-filters">
+      <button class="filter-btn active" onclick="filterLog('todos',this)">Todos</button>
+      <button class="filter-btn" onclick="filterLog('Alta',this)">Alta prioridade</button>
+      <button class="filter-btn" onclick="filterLog('Média',this)">Média</button>
+      <button class="filter-btn" onclick="filterLog('Baixa',this)">Baixa</button>
+      <button class="filter-btn" onclick="filterLog('Pendente',this)">Pendentes</button>
+      <button class="filter-btn" onclick="filterLog('Resolvido',this)">Resolvidos</button>
+    </div>
+
+    <div id="log-list"></div>
+  </div>
+</div>
+
+<!-- Admin Modal -->
+<div class="modal-overlay" id="admin-modal" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <h3>Acesso de administrador</h3>
+    <p class="modal-sub">Introduza a palavra-passe para poder gerir o estado das anomalias.</p>
+    <div class="form-group">
+      <label>Palavra-passe</label>
+      <input type="password" id="admin-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      <div class="modal-error" id="login-error"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-login" onclick="doLogin()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-icon">✓</div>
+  <div class="toast-text">
+    <strong>Anomalia registada!</strong>
+    <span id="toast-ref">—</span>
+  </div>
+</div>
+
+<script>
+  const ADMIN_PASSWORD = 'admin2025'; /* ← altere aqui a palavra-passe de administrador */
+  const ALLOWED_DOMAIN = 'ebsgzarco.pt';
+
+  let records = JSON.parse(localStorage.getItem('anomalias_v2') || '[]');
+  let isAdmin = false;
+  let currentFilter = 'todos';
+
+  /* Clock */
+  function updateClock() {
+    const n = new Date();
+    document.getElementById('clock').textContent =
+      n.toLocaleDateString('pt-PT') + '  ' + n.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  /* Pre-fill */
+  document.getElementById('f-data').value = new Date().toISOString().split('T')[0];
+  const nw = new Date();
+  document.getElementById('f-hora').value = String(nw.getHours()).padStart(2,'0')+':'+String(nw.getMinutes()).padStart(2,'0');
+
+  /* Tabs */
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['form','log'][i]===name));
+    document.getElementById('panel-form').classList.toggle('active', name==='form');
+    document.getElementById('panel-log').classList.toggle('active', name==='log');
+    if(name==='log') renderLog();
+  }
+
+  /* Email validation */
+  function validateEmail(submit) {
+    const val = document.getElementById('f-email').value.trim();
+    const err = document.getElementById('email-error');
+    const inp = document.getElementById('f-email');
+    if(!submit && !val) { inp.classList.remove('invalid'); err.classList.remove('show'); return true; }
+    const ok = val.toLowerCase().endsWith('@'+ALLOWED_DOMAIN) && val.indexOf('@') > 0;
+    inp.classList.toggle('invalid', !ok);
+    err.classList.toggle('show', !ok);
+    return ok;
+  }
+
+  /* Helpers */
+  function getSala() { const r=document.querySelector('input[name="sala"]:checked'); return r?r.value:''; }
+  function getPrio() { const r=document.querySelector('input[name="prioridade"]:checked'); return r?r.value:'Baixa'; }
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function save() { localStorage.setItem('anomalias_v2', JSON.stringify(records)); }
+
+  /* Submit */
+  function submitForm() {
+    const email = document.getElementById('f-email').value.trim();
+    if(!validateEmail(true)) { document.getElementById('f-email').focus(); return; }
+    const data=document.getElementById('f-data').value, hora=document.getElementById('f-hora').value;
+    const sala=getSala(), posto=document.getElementById('f-posto').value;
+    const descricao=document.getElementById('f-descricao').value.trim();
+    if(!data||!hora||!sala||!posto||!descricao) { alert('Por favor preencha todos os campos obrigatórios.'); return; }
+
+    const rec = {
+      id: Date.now(), email, data, hora, sala, posto,
+      tipo: document.getElementById('f-tipo').value,
+      prioridade: getPrio(), descricao, estado: 'Pendente',
+      registadoEm: new Date().toISOString()
+    };
+    records.unshift(rec); save();
+
+    document.getElementById('toast-ref').textContent = `Sala ${sala} · Posto ${posto} · #${String(rec.id).slice(-6)}`;
+    showToast(); updateBadge();
+
+    ['f-email','f-posto','f-descricao'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('f-email').classList.remove('invalid');
+    document.getElementById('email-error').classList.remove('show');
+    document.getElementById('f-tipo').value='';
+    document.querySelectorAll('input[name="sala"]').forEach(r=>r.checked=false);
+    document.getElementById('p-baixa').checked=true;
+  }
+
+  function showToast() {
+    const t=document.getElementById('toast'); t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),3500);
+  }
+
+  function updateBadge() {
+    document.getElementById('log-count-badge').textContent = records.length>0?`(${records.length})`:'';
+  }
+
+  /* Admin */
+  function handleAdminBtn() {
+    if(isAdmin){ logoutAdmin(); return; }
+    document.getElementById('admin-pw').value='';
+    document.getElementById('login-error').textContent='';
+    document.getElementById('admin-modal').classList.add('show');
+    setTimeout(()=>document.getElementById('admin-pw').focus(),150);
+  }
+  function closeModal() { document.getElementById('admin-modal').classList.remove('show'); }
+  function handleOverlayClick(e) { if(e.target===document.getElementById('admin-modal')) closeModal(); }
+  function doLogin() {
+    if(document.getElementById('admin-pw').value===ADMIN_PASSWORD) {
+      isAdmin=true; closeModal();
+      document.getElementById('admin-toggle-btn').classList.add('active');
+      document.getElementById('admin-btn-label').textContent='Admin ativo';
+      document.getElementById('admin-notice').style.display='flex';
+      renderLog();
+    } else {
+      document.getElementById('login-error').textContent='Palavra-passe incorreta.';
+      document.getElementById('admin-pw').value=''; document.getElementById('admin-pw').focus();
+    }
+  }
+  function logoutAdmin() {
+    isAdmin=false;
+    document.getElementById('admin-toggle-btn').classList.remove('active');
+    document.getElementById('admin-btn-label').textContent='Administrador';
+    document.getElementById('admin-notice').style.display='none';
+    renderLog();
+  }
+
+  /* Filter */
+  function filterLog(f,btn) {
+    currentFilter=f;
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); renderLog();
+  }
+
+  /* Toggle state */
+  function toggleEstado(id) {
+    if(!isAdmin) return;
+    const r=records.find(x=>x.id===id);
+    if(r){ r.estado=r.estado==='Pendente'?'Resolvido':'Pendente'; save(); renderLog(); }
+  }
+
+  /* Render */
+  function renderLog() {
+    let f=records;
+    if(['Alta','Média','Baixa'].includes(currentFilter)) f=records.filter(r=>r.prioridade===currentFilter);
+    else if(currentFilter==='Pendente'||currentFilter==='Resolvido') f=records.filter(r=>r.estado===currentFilter);
+
+    document.getElementById('stat-total').textContent=records.length;
+    document.getElementById('stat-pendente').textContent=records.filter(r=>r.estado==='Pendente').length;
+    document.getElementById('stat-alta').textContent=records.filter(r=>r.prioridade==='Alta').length;
+    document.getElementById('stat-resolvido').textContent=records.filter(r=>r.estado==='Resolvido').length;
+
+    const list=document.getElementById('log-list');
+    if(f.length===0){
+      list.innerHTML=`<div class="log-empty"><div class="empty-icon">📋</div><p>${records.length===0?'Ainda não existem registos.':'Nenhum registo com este filtro.'}</p></div>`;
+      return;
+    }
+    list.innerHTML=f.map(r=>{
+      const pc=r.prioridade==='Alta'?'alta':r.prioridade==='Média'?'media':'baixa';
+      const ec=r.estado==='Resolvido'?'resolvido':'pendente';
+      const tipo=r.tipo?`<span class="tag">${esc(r.tipo)}</span>`:'';
+      const estadoEl=isAdmin
+        ?`<button class="status-btn ${ec}" onclick="toggleEstado(${r.id})">${r.estado} <span class="arrow">⇅</span></button>`
+        :`<span class="status-badge ${ec}">${r.estado}</span>`;
+      return`<div class="log-item">
+        <div class="log-priority ${pc}"></div>
+        <div>
+          <div class="log-title">${esc(r.descricao)}</div>
+          <div class="log-meta">
+            <span class="tag">Sala ${r.sala}</span>
+            <span class="tag">Posto ${r.posto}</span>
+            ${tipo}
+            <span class="tag email-tag">${esc(r.email)}</span>
+          </div>
+          ${estadoEl}
+        </div>
+        <div class="log-time">${r.data.split('-').reverse().join('/')}<br>${r.hora}</div>
+      </div>`;
+    }).join('');
+  }
+  updateBadge();
+</script>
+</body>
+</html>
